@@ -1,0 +1,35 @@
+{
+  "model_name": "RandomForest",
+  "feature_names": [
+    "hemo",
+    "pcv",
+    "sc",
+    "sg",
+    "rc",
+    "al",
+    "htn",
+    "dm",
+    "bu",
+    "sod",
+    "bgr",
+    "age",
+    "bp",
+    "clinical_risk_flags"
+  ],
+  "test_metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "roc_auc": 1.0
+  },
+  "best_params": {
+    "model__max_depth": 6,
+    "model__min_samples_split": 10,
+    "model__n_estimators": 100
+  },
+  "target_mapping": {
+    "0": "notckd",
+    "1": "ckd"
+  }
+}
