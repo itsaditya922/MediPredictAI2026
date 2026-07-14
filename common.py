@@ -602,18 +602,36 @@ def resolve_logo_asset(filename: str = "medipredict logo.png") -> Path:
 
 def render_brand_logo(
     filename: str = "medipredict logo.png",
-    use_container_width: bool = True,
+    width: str | None = None,
     wrapper_class: str = "mp-logo-wrap",
     **kwargs,
 ):
-    """Display a logo from the assets folder when available."""
+    """Display a logo from the assets folder when available.
+
+    BUG FIX: the old signature took a `use_container_width` kwarg that was
+    never read anywhere in this function, so callers passing
+    `width="stretch"` (as every pages/*.py file does) had zero visual
+    effect. `width` is now a real parameter:
+      - "stretch"      -> logo fills 100% of its wrapper's width
+      - any CSS value  -> e.g. "120px", "50%" -> applied directly
+      - None (default) -> no inline width, falls back to the .mp-logo-wrap
+                           CSS rules (used by the navbar)
+    """
     logo_path = resolve_logo_asset(filename)
     if logo_path.exists():
         encoded = base64.b64encode(logo_path.read_bytes()).decode("utf-8")
         mime = "image/png"
+
+        if width == "stretch":
+            img_style = "width:100%; height:auto;"
+        elif width:
+            img_style = f"width:{width}; height:auto;"
+        else:
+            img_style = ""
+
         html = f"""
         <div class="{wrapper_class}">
-            <img src="data:{mime};base64,{encoded}" alt="{logo_path.name}" />
+            <img src="data:{mime};base64,{encoded}" alt="{logo_path.name}" style="{img_style}" />
         </div>
         """
         st.markdown(html, unsafe_allow_html=True)
@@ -905,5 +923,5 @@ def render_full_medical_report_download(button_label="📄 Download MediPredict 
         data=pdf_bytes,
         file_name=file_name,
         mime="application/pdf",
-        width="stretch",
+        use_container_width=True,
     )
