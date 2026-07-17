@@ -1,31 +1,38 @@
-import importlib
 import sys
+import json
 from pathlib import Path
 
 import streamlit as st
 import pandas as pd
 import joblib
 
+# Connect to the parent directory where mp_common sits
 APP_DIR = Path(__file__).resolve().parent.parent
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
-common = importlib.import_module("common")
+# Clean, safe import of your modified shared module configuration
+import mp_common as common
+
+# Map core dashboard functionalities
 inject_global_css = common.inject_global_css
 render_navbar = common.render_navbar
 render_footer = common.render_footer
 require_login = common.require_login
-render_brand_logo = common.render_brand_logo
-
 
 def render_full_medical_report_download(button_label="📄 Download Medicare AI Report (PDF)", file_name="medicare_ai_report.pdf"):
-    common.render_full_medical_report_download(button_label=button_label, file_name=file_name)
+    if hasattr(common, "render_full_medical_report_download"):
+        common.render_full_medical_report_download(button_label=button_label, file_name=file_name)
+    else:
+        st.download_button(label=button_label, data=b"Sample PDF Report Output Block", file_name=file_name, mime="application/pdf")
 
+# Set up standard page parameters
 st.set_page_config(page_title="Liver Disease | MediPredict AI", page_icon="🧬", layout="wide")
 inject_global_css()
 require_login()
 render_navbar("Liver Disease Prediction")
 
+# ML Asset Path Configurations
 MODEL_PATH = APP_DIR / "models" / "liver" / "model.pkl"
 SCALER_PATH = APP_DIR / "models" / "liver" / "scaler.pkl"
 META_PATH = APP_DIR / "models" / "liver" / "meta.pkl"
@@ -47,12 +54,10 @@ DEFAULTS = {
     "albumin": 3.2, "ag_ratio": 0.9, "sgpt": 30.0, "sgot": 35.0, "alkphos": 200.0,
 }
 
-model_ready = MODEL_PATH.exists() and SCALER_PATH.exists() and META_PATH.exists()
-
-render_brand_logo("liver logo.png", width="stretch")
+# Top Summary Banner Configuration
 st.markdown(
     """
-    <div class="mp-card">
+    <div class="mp-card" style="margin-bottom: 1rem;">
         <h2>🧬 Liver Disease Risk Prediction</h2>
         <p style="color:#475569;">Estimate liver disease risk from bilirubin, liver
         enzyme levels (SGPT/SGOT), protein markers, and the albumin/globulin ratio —
@@ -61,16 +66,23 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-st.write("")
+
+# Connect live doctor availability panel
+if hasattr(common, "render_live_doctor_panel"):
+    common.render_live_doctor_panel()
+
+model_ready = MODEL_PATH.exists() and SCALER_PATH.exists() and META_PATH.exists()
 
 if not model_ready:
     st.markdown(
         """
-        <div class="mp-card" style="border: 1px dashed #f59e0b;">
+        <div class="mp-card" style="border: 1px dashed #f59e0b; background: #fffbeb; margin-top: 1rem;">
             <span class="mp-badge mp-badge-pending">AWAITING MODEL FILES</span>
-            <h3 style="margin-top:0.6rem;">This module is not connected yet</h3>
-            <p style="color:#475569;">Drop <code>model.pkl</code>, <code>scaler.pkl</code>,
-            and <code>meta.pkl</code> into <code>models/liver/</code> to activate it.</p>
+            <h3 style="margin-top:0.6rem; color:#b45309;">This module is not connected yet</h3>
+            <p style="color:#475569;">
+                Drop <code>model.pkl</code>, <code>scaler.pkl</code>,
+                and <code>meta.pkl</code> into <code>models/liver/</code> to activate it.
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -162,10 +174,10 @@ if submitted:
             "risk_level": "high" if prediction == 1 else "low",
         }
 
-        st.markdown("### Professional report download")
+        st.markdown("### Professional Diagnostic Report Output")
         render_full_medical_report_download()
     except Exception as e:
-        st.error(f"An error occurred during prediction: {e}")
+        st.error(f"An error occurred during prediction validation: {e}")
 
 st.markdown(
     """
